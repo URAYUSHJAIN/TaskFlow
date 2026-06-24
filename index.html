@@ -1,0 +1,2569 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0b07">
+  <title>TaskFlow — To-Do & Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&display=swap&font-display=swap"
+    rel="stylesheet">
+
+  <!-- Favicons (PNG). 16/32 point at the 192 — the browser scales them down. -->
+  <link rel="icon" type="image/png" sizes="192x192" href="launchericon-192x192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="launchericon-512x512.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="launchericon-192x192.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="launchericon-192x192.png">
+
+  <!-- PWA web manifest (external file in project root) -->
+  <link rel="manifest" href="manifest.json">
+
+  <!-- iOS / Apple home-screen install -->
+  <link rel="apple-touch-icon" href="launchericon-192x192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TaskFlow">
+
+  <style>
+    :root {
+      --bg: #0d0b07;
+      --bg-2: #15120b;
+      --panel: #1a160d;
+      --panel-2: #211c10;
+      --line: #332a17;
+      --gold: #d4af6a;
+      --gold-soft: #b8945a;
+      --gold-dim: #7a663d;
+      --ink: #f1e9d6;
+      --ink-dim: #a89b7e;
+      --ink-faint: #6f6650;
+      --green: #7fb88a;
+      --blue: #7fa3c8;
+      --red: #c8807f;
+      --amber: #d4a85a;
+      --r: 14px;
+      --shadow: 0 8px 30px rgba(0, 0, 0, .5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow-x: hidden
+    }
+
+    body {
+      background:
+        radial-gradient(1200px 600px at 50% -10%, #1c1709 0%, transparent 60%),
+        var(--bg);
+      color: var(--ink);
+      font-family: Inter, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+      min-height: 100vh;
+    }
+
+    ::selection {
+      background: var(--gold);
+      color: #0d0b07
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 16px
+    }
+
+    /* ---------- Header ---------- */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(13, 11, 7, .55);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(51, 42, 23, .4);
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      max-width: 720px;
+      margin: 0 auto
+    }
+
+    .logo {
+      width: 38px;
+      height: 38px;
+      flex: none
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05
+    }
+
+    .brand .name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: .5px;
+      color: var(--gold)
+    }
+
+    .brand .sub {
+      font-family: 'Tiro Devanagari Hindi', serif;
+      font-size: 11px;
+      color: var(--ink-faint);
+      letter-spacing: .5px
+    }
+
+    .user-chip {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .user-chip button {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--ink-dim);
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .user-chip button:hover {
+      border-color: var(--gold-dim);
+      color: var(--gold)
+    }
+
+    /* ---------- Quote banner ---------- */
+    .quote {
+      margin: 18px 0 8px;
+      padding: 20px 22px;
+      border-radius: var(--r);
+      background: linear-gradient(135deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--line);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .quote::before {
+      content: '\201C';
+      position: absolute;
+      top: -18px;
+      right: 14px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 120px;
+      color: var(--gold);
+      opacity: .08;
+      line-height: 1
+    }
+
+    .quote p {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 21px;
+      font-style: italic;
+      line-height: 1.4;
+      color: var(--ink)
+    }
+
+    .quote .src {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--gold-soft);
+      font-weight: 600;
+      letter-spacing: .4px
+    }
+
+    .quote .tag {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--ink-faint);
+      border: 1px solid var(--line);
+      padding: 2px 8px;
+      border-radius: 999px
+    }
+
+    .quote .reroll {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      background: none;
+      border: none;
+      color: var(--gold-dim);
+      cursor: pointer;
+      font-size: 18px
+    }
+
+    .quote .reroll:hover {
+      color: var(--gold);
+      transform: rotate(90deg);
+      transition: .3s
+    }
+
+    /* ---------- Sections ---------- */
+    .view {
+      display: none;
+      opacity: 0
+    }
+
+    .view.active {
+      display: block;
+      opacity: 1;
+      animation: fade 200ms ease
+    }
+
+    @keyframes fade {
+      from {
+        opacity: 0
+      }
+
+      to {
+        opacity: 1
+      }
+    }
+
+    .view-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px;
+      color: var(--gold);
+      margin: 18px 0 4px;
+      font-weight: 600
+    }
+
+    .view-sub {
+      color: var(--ink-faint);
+      font-size: 13px;
+      margin-bottom: 16px
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 16px;
+      margin-bottom: 12px;
+      transition: all 150ms ease;
+      cursor: default
+    }
+
+    .card:active {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .6)
+    }
+
+    .card.row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px
+    }
+
+    .muted {
+      color: var(--ink-dim);
+      font-size: 13px
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px
+    }
+
+    .field label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--ink-faint)
+    }
+
+    input,
+    select,
+    textarea {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--gold-dim);
+      box-shadow: 0 0 0 3px rgba(212, 175, 106, .12)
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 64px;
+      spellcheck: true
+    }
+
+    input[type="text"] {
+      spellcheck: true
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px
+    }
+
+    @media(max-width:480px) {
+      .grid2 {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--gold), var(--gold-soft));
+      color: #1a1407;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn:hover {
+      filter: brightness(1.08)
+    }
+
+    .btn:active {
+      transform: scale(.95);
+      filter: brightness(.92)
+    }
+
+    .btn.ghost {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink-dim);
+      font-weight: 600
+    }
+
+    .btn.ghost:hover {
+      border-color: var(--gold-dim);
+      color: var(--gold)
+    }
+
+    .btn.ghost:active {
+      background: rgba(212, 175, 106, .08);
+      transform: scale(.95)
+    }
+
+    .btn.sm {
+      padding: 10px 14px;
+      font-size: 13px;
+      border-radius: 8px
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    /* list items */
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin-bottom: 9px
+    }
+
+    .item .check {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 2px solid var(--gold-dim);
+      flex: none;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+      transition: all 200ms ease;
+      position: relative
+    }
+
+    .item .check::before {
+      content: '';
+      position: absolute;
+      inset: -11px;
+      border-radius: 12px
+    }
+
+    .item .check.done {
+      background: var(--gold);
+      border-color: var(--gold);
+      animation: checkbounce 200ms ease
+    }
+
+    .item .check.done::after {
+      content: '✓';
+      color: #1a1407;
+      font-size: 14px;
+      font-weight: 800
+    }
+
+    @keyframes checkbounce {
+      0% {
+        transform: scale(.8)
+      }
+
+      50% {
+        transform: scale(1.2)
+      }
+
+      100% {
+        transform: scale(1)
+      }
+    }
+
+    .item .body {
+      flex: 1;
+      min-width: 0
+    }
+
+    .item .ttl {
+      font-weight: 600;
+      font-size: 15px
+    }
+
+    .item.is-done .ttl {
+      text-decoration: line-through;
+      color: var(--ink-faint)
+    }
+
+    .item .meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 5px
+    }
+
+    .pill {
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--ink-dim)
+    }
+
+    .pill.p-high {
+      color: var(--red);
+      border-color: #5a2b2a
+    }
+
+    .pill.p-med {
+      color: var(--amber);
+      border-color: #5a4a2b
+    }
+
+    .pill.p-low {
+      color: var(--green);
+      border-color: #2b5a32
+    }
+
+    .pill.s-applied {
+      color: var(--blue);
+      border-color: #2b3f5a
+    }
+
+    .pill.s-interview {
+      color: var(--amber);
+      border-color: #5a4a2b
+    }
+
+    .pill.s-offer {
+      color: var(--green);
+      border-color: #2b5a32
+    }
+
+    .pill.s-rejected {
+      color: var(--red);
+      border-color: #5a2b2a
+    }
+
+    .pill.s-wishlist {
+      color: var(--ink-dim)
+    }
+
+    .del {
+      background: none;
+      border: none;
+      color: var(--ink-faint);
+      cursor: pointer;
+      font-size: 16px;
+      flex: none;
+      min-width: 44px;
+      min-height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px
+    }
+
+    .del:hover,
+    .del:active {
+      color: var(--red);
+      background: rgba(200, 128, 127, .08)
+    }
+
+    .linkout {
+      color: var(--gold-soft);
+      font-size: 12px;
+      text-decoration: none
+    }
+
+    .linkout:hover {
+      text-decoration: underline
+    }
+
+    .empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--ink-faint);
+      font-size: 14px
+    }
+
+    .empty .big {
+      font-size: 32px;
+      opacity: .4;
+      margin-bottom: 8px
+    }
+
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--gold-dim);
+      margin: 18px 0 8px;
+      font-weight: 700
+    }
+
+    /* vault copy */
+    .vault-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin-bottom: 8px
+    }
+
+    .vault-row .k {
+      font-size: 11px;
+      color: var(--ink-faint);
+      text-transform: uppercase;
+      letter-spacing: .6px
+    }
+
+    .vault-row .v {
+      font-size: 15px;
+      color: var(--ink);
+      word-break: break-all;
+      font-weight: 500
+    }
+
+    .vault-row .copy {
+      margin-left: auto;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      color: var(--gold-soft);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 12px;
+      flex: none;
+      min-width: 44px;
+      min-height: 44px;
+      display: grid;
+      place-items: center
+    }
+
+    .vault-row .copy:hover,
+    .vault-row .copy:active {
+      border-color: var(--gold-dim)
+    }
+
+    /* tabs nav */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: linear-gradient(0deg, rgba(13, 11, 7, .75) 50%, transparent);
+      padding: 8px 8px calc(env(safe-area-inset-bottom, 0px) + 8px)
+    }
+
+    .tabs {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      background: rgba(26, 22, 13, .55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 42, 23, .4);
+      border-radius: 16px;
+      padding: 5px;
+      box-shadow: var(--shadow)
+    }
+
+    .tab {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--ink-faint);
+      cursor: pointer;
+      padding: 10px 2px;
+      border-radius: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      font-family: inherit;
+      min-height: 44px;
+      min-width: 44px;
+      justify-content: center
+    }
+
+    .tab svg {
+      width: 22px;
+      height: 22px
+    }
+
+    .tab.active {
+      background: rgba(13, 11, 7, .45);
+      color: var(--gold)
+    }
+
+    .tab:active {
+      transform: scale(.92);
+      transition: transform 80ms ease
+    }
+
+    /* modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, .6);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center
+    }
+
+    .modal.open {
+      display: flex
+    }
+
+    .sheet {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-bottom: none;
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 720px;
+      padding: 22px 18px max(22px, env(safe-area-inset-bottom));
+      max-height: 86vh;
+      overflow: auto;
+      animation: up .3s ease
+    }
+
+    @media(min-width:560px) {
+      .modal {
+        align-items: center
+      }
+
+      .sheet {
+        border-radius: 20px;
+        border-bottom: 1px solid var(--line)
+      }
+    }
+
+    @keyframes up {
+      from {
+        transform: translateY(40px);
+        opacity: 0
+      }
+
+      to {
+        transform: none;
+        opacity: 1
+      }
+    }
+
+    .sheet h3 {
+      font-family: 'Cormorant Garamond', serif;
+      color: var(--gold);
+      font-size: 23px;
+      margin-bottom: 16px
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 96px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--panel-2);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 300ms ease, transform 300ms ease;
+      z-index: 200
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-8px)
+    }
+
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: calc(70px + 16px + env(safe-area-inset-bottom, 0px));
+      z-index: 55;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--gold-soft));
+      color: #1a1407;
+      border: none;
+      font-size: 28px;
+      font-weight: 300;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(212, 175, 106, .35);
+      display: grid;
+      place-items: center;
+      transition: transform 150ms ease
+    }
+
+    .fab:hover {
+      filter: brightness(1.08)
+    }
+
+    .fab:active {
+      transform: scale(.9);
+      box-shadow: 0 2px 10px rgba(212, 175, 106, .2)
+    }
+
+    .banner {
+      background: var(--panel-2);
+      border: 1px dashed var(--gold-dim);
+      border-radius: 12px;
+      padding: 13px 15px;
+      margin: 14px 0;
+      font-size: 13px;
+      color: var(--ink-dim);
+      line-height: 1.5
+    }
+
+    .banner b {
+      color: var(--gold-soft)
+    }
+
+    .banner code {
+      background: var(--bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--gold);
+      font-size: 12px
+    }
+
+    /* edit button (cards) */
+    .edit {
+      background: none;
+      border: none;
+      color: var(--ink-faint);
+      cursor: pointer;
+      font-size: 15px;
+      flex: none;
+      min-width: 44px;
+      min-height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px
+    }
+
+    .edit:hover,
+    .edit:active {
+      color: var(--gold);
+      background: rgba(212, 175, 106, .08)
+    }
+
+    /* ---------- Profile: collapsible groups ---------- */
+    .pgroup {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      background: var(--panel)
+    }
+
+    .pgroup-h {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-2);
+      border: none;
+      color: var(--gold);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 13px 15px;
+      cursor: pointer
+    }
+
+    .pgroup-h .chev {
+      color: var(--gold-dim);
+      font-size: 12px
+    }
+
+    .pgroup-body {
+      padding: 10px
+    }
+
+    .pf-input {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      width: 100%;
+      font-family: inherit
+    }
+
+    .pf-input:focus {
+      outline: none;
+      border-color: var(--gold-dim);
+      box-shadow: 0 0 0 3px rgba(212, 175, 106, .12)
+    }
+
+    .vault-row .copy.tiny {
+      padding: 8px 10px;
+      min-height: 44px
+    }
+
+    /* ---------- Coding profile cards ---------- */
+    .cp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px
+    }
+
+    @media(max-width:520px) {
+      .cp-grid {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .stat {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 10px 0
+    }
+
+    .stat .n {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1.1
+    }
+
+    .stat .l {
+      font-size: 10px;
+      color: var(--ink-faint);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-top: 2px
+    }
+
+    .repo,
+    .commit {
+      padding: 7px 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      line-height: 1.4
+    }
+
+    .muted-note {
+      font-size: 11px;
+      color: var(--ink-faint);
+      margin-top: 8px;
+      line-height: 1.5
+    }
+
+    /* ---------- Quick-fill section ---------- */
+    .qf-section {
+      background: linear-gradient(135deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--gold-dim);
+      border-radius: var(--r);
+      padding: 18px;
+      margin-bottom: 12px
+    }
+
+    .qf-section .qf-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px;
+      color: var(--gold);
+      font-weight: 600;
+      margin-bottom: 4px
+    }
+
+    .qf-section .qf-desc {
+      font-size: 12px;
+      color: var(--ink-dim);
+      margin-bottom: 14px;
+      line-height: 1.5
+    }
+
+    .json-editor {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--green);
+      padding: 12px;
+      border-radius: 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      width: 100%;
+      min-height: 180px;
+      resize: vertical;
+      line-height: 1.5;
+      tab-size: 2
+    }
+
+    .json-editor:focus {
+      outline: none;
+      border-color: var(--gold-dim);
+      box-shadow: 0 0 0 3px rgba(212, 175, 106, .12)
+    }
+
+    .json-editor.error {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(200, 128, 127, .15)
+    }
+
+    .json-status {
+      font-size: 11px;
+      margin-top: 6px;
+      min-height: 16px
+    }
+
+    .json-status.ok {
+      color: var(--green)
+    }
+
+    .json-status.err {
+      color: var(--red)
+    }
+
+    .ai-prompt-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      color: var(--ink-dim);
+      line-height: 1.6;
+      margin: 10px 0;
+      cursor: pointer;
+      transition: border-color 200ms ease
+    }
+
+    .ai-prompt-box:hover {
+      border-color: var(--gold-dim)
+    }
+
+    .btn.danger {
+      background: linear-gradient(135deg, #c8807f, #a85a5a);
+      color: #fff
+    }
+
+    .btn.danger:hover {
+      filter: brightness(1.1)
+    }
+
+    /* ---------- Search ---------- */
+    .search {
+      margin-bottom: 10px
+    }
+
+    /* ---------- Plan / calendar strip ---------- */
+    .cal-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 8px
+    }
+
+    .cal-day {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 2px;
+      text-align: center;
+      cursor: pointer
+    }
+
+    .cal-day.today {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(212, 175, 106, .18)
+    }
+
+    .cal-day .dow {
+      font-size: 9px;
+      color: var(--ink-faint);
+      text-transform: uppercase;
+      letter-spacing: .5px
+    }
+
+    .cal-day .dnum {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 2px 0;
+      color: var(--ink)
+    }
+
+    .cal-day .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin: 4px auto 0;
+      background: var(--line)
+    }
+
+    .cal-day.done .dot {
+      background: var(--gold);
+      box-shadow: 0 0 6px var(--gold)
+    }
+
+    .streak {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-dim)
+    }
+
+    .streak .num {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--gold)
+    }
+
+    /* ---------- Table (sheet) ---------- */
+    .tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px
+    }
+
+    .tbl th,
+    .tbl td {
+      text-align: left;
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top
+    }
+
+    .tbl th {
+      color: var(--gold-dim);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .5px
+    }
+
+    .tbl-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      max-width: calc(100vw - 32px)
+    }
+
+    /* ---------- Tasks: category chips + colored pills ---------- */
+    .chips {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 0 12px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none
+    }
+
+    .chips::-webkit-scrollbar {
+      display: none
+    }
+
+    .chip {
+      flex: none;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--ink-dim);
+      font-weight: 600;
+      font-size: 12px;
+      font-family: inherit;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap
+    }
+
+    .chip.active {
+      background: var(--bg-2);
+      border-color: var(--gold-dim);
+      color: var(--gold)
+    }
+
+    .chip:active {
+      transform: scale(.95)
+    }
+
+    .pill.cat {
+      font-weight: 600
+    }
+
+    .task-due {
+      font-size: 11px;
+      color: var(--ink-dim)
+    }
+
+    .task-due.over {
+      color: var(--red);
+      font-weight: 700
+    }
+
+    .task-due.soon {
+      color: var(--amber)
+    }
+
+    .rec-i {
+      color: var(--gold-soft);
+      font-size: 13px
+    }
+
+    /* ---------- Today command center ---------- */
+    .urgent {
+      background: linear-gradient(135deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--gold-dim);
+      border-radius: var(--r);
+      padding: 16px;
+      margin-bottom: 12px
+    }
+
+    .urgent.over {
+      border-color: #5a2b2a
+    }
+
+    .urgent .lab {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--gold-soft);
+      font-weight: 700
+    }
+
+    .urgent.over .lab {
+      color: var(--red)
+    }
+
+    .urgent .big {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 7px;
+      color: var(--ink);
+      line-height: 1.3
+    }
+
+    .urgent .meta {
+      margin-top: 9px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    .allclear {
+      text-align: center;
+      padding: 22px 16px;
+      color: var(--ink-faint);
+      font-size: 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="bar">
+      <img class="logo" src="logo.png" alt="TaskFlow">
+      <div class="brand">
+        <span class="name">TaskFlow</span>
+        <span class="sub">To-Do & Tracker</span>
+      </div>
+      <div class="user-chip">
+        <button id="backupBtn">Backup</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+
+    <!-- ===== TODAY (command center) ===== -->
+    <section class="view active" id="view-today">
+      <div id="missedBanner"></div>
+      <h2 class="view-title" id="todayGreeting">Hello</h2>
+      <div class="view-sub" id="todayDate"></div>
+
+      <div class="section-label">Right now</div>
+      <div id="urgentBox"></div>
+
+      <div class="section-label">Today</div>
+      <div id="todayTasks"></div>
+
+      <div id="streakBox"></div>
+
+      <div class="section-label">Thought for the day</div>
+      <div class="quote" id="todayQuote">
+        <p id="qText">—</p>
+        <div class="src" id="qSrc"></div>
+        <span class="tag" id="qTag"></span>
+      </div>
+    </section>
+
+    <!-- ===== TASKS (unified to-do + study) ===== -->
+    <section class="view" id="view-todo">
+      <h2 class="view-title">Tasks</h2>
+      <div class="view-sub">Everything in one place — study, work, home, life.</div>
+      <div id="notifyPrompt"></div>
+      <div class="chips" id="catChips"></div>
+      <div id="todoList"></div>
+    </section>
+
+    <!-- ===== APPLICATIONS ===== -->
+    <section class="view" id="view-apps">
+      <h2 class="view-title">Applications</h2>
+      <div class="view-sub">Where you applied, where to apply, and status.</div>
+      <div id="appsList"></div>
+    </section>
+
+    <!-- ===== RESOURCES ===== -->
+    <section class="view" id="view-res">
+      <h2 class="view-title">Resources</h2>
+      <div class="view-sub">Links and notes, grouped by topic.</div>
+      <div id="resList"></div>
+    </section>
+
+    <!-- ===== VAULT ===== -->
+    <section class="view" id="view-vault">
+      <h2 class="view-title">Vault</h2>
+      <div class="view-sub">Details you need daily. Tap to copy. Stored privately.</div>
+      <div class="banner">Tip: keep IDs, emails, phone, portfolio links, bank refs here — anything you re-type often.
+        <b>Do not</b> store passwords or anything you wouldn't keep in a notes app.
+      </div>
+      <div id="vaultList"></div>
+    </section>
+
+    <!-- ===== PROFILE ===== -->
+    <section class="view" id="view-profile">
+      <h2 class="view-title">Profile</h2>
+      <div class="view-sub">Your placement data, coding profiles, and documents. Tap any value to copy.</div>
+
+      <div class="section-label">Placement data</div>
+      <div id="profileBody"></div>
+      <div class="muted-note">Aadhaar &amp; PAN are masked by default — tap <b>Reveal</b> to view. They're stored only
+        on this device and are never sent anywhere else.</div>
+
+      <div class="section-label">Coding profiles</div>
+      <div class="cp-grid">
+        <div class="card" id="ghCard"></div>
+        <div class="card" id="lcCard"></div>
+      </div>
+
+      <div class="section-label">Portfolio sheet</div>
+      <div id="sheetCard"></div>
+
+      <div class="section-label">Quick fill</div>
+      <div id="quickFillSection"></div>
+
+      <div class="section-label">Settings &amp; backup</div>
+      <div class="card">
+        <div class="field"><label>Google Sheet — “published to web” CSV URL</label><input id="sheetUrl"
+            placeholder="https://docs.google.com/.../pub?output=csv" inputmode="url"></div>
+        <div class="btn-row">
+          <button class="btn sm" id="saveSheetUrl">Save sheet URL</button>
+          <button class="btn ghost sm" id="refreshSheet">Refresh sheet</button>
+        </div>
+        <div class="muted-note">Publish a sheet: File → Share → <b>Publish to web</b> → pick the sheet →
+          <b>Comma-separated values (.csv)</b> → copy the link here.
+        </div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:14px 0">
+        <div class="btn-row">
+          <button class="btn ghost sm" id="exportBtn">⬇ Export all data (JSON)</button>
+          <button class="btn ghost sm" id="importBtn">⬆ Import from JSON</button>
+          <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+        </div>
+        <div class="muted-note">Back everything up to a file, or restore from one. Same as the <b>Backup</b> button in
+          the header.</div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:14px 0">
+        <div class="btn-row">
+          <button class="btn danger sm" id="clearAllBtn">🗑 Clear all data</button>
+        </div>
+        <div class="muted-note">Erase everything and reset the app to a blank state. This cannot be undone — export a
+          backup first!</div>
+      </div>
+    </section>
+  </div>
+
+  <button class="fab" id="fab" title="Add">+</button>
+
+  <nav>
+    <div class="tabs">
+      <button class="tab active" data-view="today">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>Today</button>
+      <button class="tab" data-view="todo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 6h14M5 12h14M5 18h14" />
+          <path d="M3 6l0 .01M3 12l0 .01M3 18l0 .01" />
+        </svg>Tasks</button>
+      <button class="tab" data-view="apps">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 7h16v13H4z" />
+          <path d="M9 7V4h6v3" />
+        </svg>Apply</button>
+      <button class="tab" data-view="res">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 4h11l3 3v13H5z" />
+          <path d="M9 9h7M9 13h7M9 17h4" />
+        </svg>Links</button>
+      <button class="tab" data-view="vault">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="5" y="10" width="14" height="10" rx="2" />
+          <path d="M8 10V7a4 4 0 018 0v3" />
+        </svg>Vault</button>
+      <button class="tab" data-view="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4.5 4-7 8-7s8 2.5 8 7" />
+        </svg>Profile</button>
+    </div>
+  </nav>
+
+  <div class="modal" id="modal">
+    <div class="sheet" id="sheet"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <!-- PWA Install Banner -->
+  <div id="installBanner" style="position: fixed; top: 0; left: 0; right: 0; z-index: 999; background: linear-gradient(135deg, var(--gold), var(--gold-soft)); padding: 12px 16px; display: none; align-items: center; gap: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);">
+    <div style="flex: 1;">
+      <div style="color: #1a1407; font-weight: 600; font-size: 14px;">Install TaskFlow</div>
+      <div style="color: #1a1407; font-size: 12px; opacity: 0.9;">Add to home screen for quick access</div>
+    </div>
+    <button id="installBtn" style="background: #1a1407; color: var(--gold); border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 12px;">Install</button>
+    <button id="dismissInstall" style="background: transparent; border: none; color: #1a1407; cursor: pointer; font-size: 20px; min-width: 44px; min-height: 44px; display: grid; place-items: center; opacity: 0.7;">×</button>
+  </div>
+
+  <script>
+    /* ============================================================
+       STORAGE LAYER — LocalStorage only.
+       Everything lives on this device. Use the Backup button in the
+       header to export/import a JSON file for safekeeping or transfer.
+       The storage abstraction is kept so the rest of the app is
+       untouched and a sync adapter could be slotted in later.
+    ============================================================ */
+
+    /* ---- App state ---- */
+    const DEFAULT = {
+      today: { date: null, topic: "", plan: "" },   // legacy (kept for old backups); unused by command-center
+      // Unified tasks. Shape:
+      // {id,text,cat,priority,done,notes,due:"YYYY-MM-DD",time:"HH:mm",
+      //  repeat:{type:"none|daily|weekly|monthly",days:[0-6],date:1-31},
+      //  remind:"none|attime|10min|1hour|custom",remindAt:"HH:mm",lastNotified}
+      todos: [],
+      study: [],      // legacy study topics — migrated into todos on load
+      streak: { history: {} },   // "YYYY-MM-DD" -> count of tasks completed that day
+      apps: [],       // {id,company,role,status,date,link,notes}
+      res: [],        // {id,title,url,topic,note}
+      vault: [],      // {id,key,value}
+
+      // --- Profile / placement data (key -> value, schema in PROFILE_GROUPS) ---
+      profile: {
+        fullName: "",
+        roll: "",
+        registration: "",
+        dob: "",
+        gender: "",
+        nationality: "",
+        category: "",
+        aadhaar: "",
+        pan: "",
+        emailOfficial: "",
+        emailPersonal: "",
+        phone: "",
+        addrCurrent: "",
+        addrPermanent: "",
+        branch: "",
+        yearSem: "",
+        passingYear: "",
+        cgpa: "",
+        college: "",
+        university: "",
+        collegeCode: "",
+        githubHandle: "",
+        leetcodeHandle: ""
+      },
+
+      // --- Live coding-profile caches (data + timestamp) ---
+      github: { cache: null, ts: 0 },
+      leetcode: { cache: null, ts: 0 },
+
+      // --- Portfolio Google Sheet (CSV) ---
+      sheet: { url: "", cache: null, ts: 0, error: null },
+
+      // --- Study plan: per-weekday targets + completion history ---
+      plan: {
+        targets: {
+          mon: "",
+          tue: "",
+          wed: "",
+          thu: "",
+          fri: "",
+          sat: "",
+          sun: ""
+        },
+        history: {}   // "YYYY-MM-DD" -> true
+      },
+
+      // --- App metadata (not user content) ---
+      meta: { lastExport: null }   // ISO string of last successful export
+    };
+    /* Top-level keys an import file must contain to be considered valid. */
+    const REQUIRED_KEYS = ["today", "todos", "study", "apps", "res", "vault", "profile", "plan"];
+
+    /* ---- Profile field schema (groups -> fields). Sensitive = masked. ---- */
+    const PROFILE_GROUPS = [
+      {
+        id: "identity", label: "Identity", fields: [
+          { k: "fullName", label: "Full name" },
+          { k: "roll", label: "Roll number" },
+          { k: "registration", label: "Registration number" },
+          { k: "dob", label: "Date of birth" },
+          { k: "gender", label: "Gender" },
+          { k: "nationality", label: "Nationality" },
+          { k: "category", label: "Category" },
+          { k: "aadhaar", label: "Aadhaar", sensitive: true },
+          { k: "pan", label: "PAN", sensitive: true }
+        ]
+      },
+      {
+        id: "contact", label: "Contact", fields: [
+          { k: "emailOfficial", label: "Official email" },
+          { k: "emailPersonal", label: "Personal email" },
+          { k: "phone", label: "Phone" }
+        ]
+      },
+      {
+        id: "address", label: "Address", fields: [
+          { k: "addrCurrent", label: "Current address", multi: true },
+          { k: "addrPermanent", label: "Permanent address", multi: true }
+        ]
+      },
+      {
+        id: "education", label: "Education", fields: [
+          { k: "branch", label: "Branch" },
+          { k: "yearSem", label: "Year / Semester" },
+          { k: "passingYear", label: "Passing year" },
+          { k: "cgpa", label: "CGPA" }
+        ]
+      },
+      {
+        id: "college", label: "College", fields: [
+          { k: "college", label: "College" },
+          { k: "university", label: "University" },
+          { k: "collegeCode", label: "College code" }
+        ]
+      },
+      {
+        id: "coding", label: "Coding Profiles", fields: [
+          { k: "githubHandle", label: "GitHub username" },
+          { k: "leetcodeHandle", label: "LeetCode username" }
+        ]
+      }
+    ];
+    // Dynamic coding profile handles — read from profile data
+    function ghUser() { return (DB.profile && DB.profile.githubHandle) || ""; }
+    function lcUser() { return (DB.profile && DB.profile.leetcodeHandle) || ""; }
+    const profileOpen = {};   // group id -> false when collapsed (undefined = open)
+    let DB = structuredClone(DEFAULT);
+    let store = null;       // storage adapter
+    let currentView = "today";
+
+    /* ---- LocalStorage adapter (the only storage backend) ---- */
+    const LocalStore = {
+      type: "local",
+      async load() { try { const r = localStorage.getItem("sankalp"); return r ? JSON.parse(r) : null; } catch { return null; } },
+      async save(d) { try { localStorage.setItem("sankalp", JSON.stringify(d)); } catch (e) { } }
+    };
+
+    /* ---- persist (debounced) ---- */
+    let saveTimer = null;
+    function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(() => store && store.save(DB), 400); }
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+    /* ============================================================
+       QUOTES  — seed pool; add your own anytime via console:
+       DB.quotes... (kept in code so they ship with the app)
+    ============================================================ */
+    const QUOTES = [
+      // --- Gita / Krishna ---
+      { t: "You have the right to work, but never to the fruit of work.", s: "Bhagavad Gita 2.47", tag: "Gita" },
+      { t: "Set thy heart upon thy work, but never on its reward.", s: "Bhagavad Gita", tag: "Gita" },
+      { t: "A person can rise through the efforts of his own mind; he is his own friend and his own enemy.", s: "Bhagavad Gita 6.5", tag: "Gita" },
+      { t: "The soul is neither born, and nor does it die.", s: "Bhagavad Gita 2.20", tag: "Gita" },
+      { t: "Perform your duty equipoised, abandoning all attachment to success or failure.", s: "Bhagavad Gita 2.48", tag: "Gita" },
+      { t: "Change is the law of the universe. You can be a millionaire or a pauper in an instant.", s: "Krishna", tag: "Gita" },
+      { t: "No one who does good work will ever come to a bad end, here or hereafter.", s: "Bhagavad Gita 6.40", tag: "Gita" },
+      { t: "Calmness, gentleness, silence, self-restraint, and purity: these are the disciplines of the mind.", s: "Bhagavad Gita 17.16", tag: "Gita" },
+      { t: "The mind is restless, but it can be controlled by practice and detachment.", s: "Bhagavad Gita 6.35", tag: "Gita" },
+      { t: "Whatever happened, happened for the good. Whatever is happening, is happening for the good.", s: "Krishna", tag: "Gita" },
+      { t: "Do everything you have to do, but not with greed, not with ego, not with lust, not with envy but with love, compassion, humility and devotion.", s: "Krishna", tag: "Gita" },
+      { t: "When meditation is mastered, the mind is unwavering like the flame of a lamp in a windless place.", s: "Bhagavad Gita 6.19", tag: "Gita" },
+      { t: "It is better to live your own destiny imperfectly than to live an imitation of somebody else's life with perfection.", s: "Bhagavad Gita 3.35", tag: "Gita" },
+      { t: "The wise grieve neither for the living nor for the dead.", s: "Bhagavad Gita 2.11", tag: "Gita" },
+      { t: "There is neither this world nor the world beyond nor happiness for the one who doubts.", s: "Bhagavad Gita 4.40", tag: "Gita" },
+      { t: "Fear not. What is not real, never was and never will be.", s: "Krishna", tag: "Gita" },
+      { t: "The happiness which comes from long practice, which leads to the end of suffering, at first is like poison, but at last like nectar.", s: "Bhagavad Gita 18.37", tag: "Gita" },
+      { t: "A gift is pure when given from the heart to the right person at the right time, with no expectation of return.", s: "Bhagavad Gita 17.20", tag: "Gita" },
+      { t: "Reshape yourself through the power of your will.", s: "Bhagavad Gita 6.5", tag: "Gita" },
+      { t: "He who has no attachments can really love others, for his love is pure and divine.", s: "Krishna", tag: "Gita" },
+
+      // --- Tech / engineering / system design ---
+      { t: "Premature optimization is the root of all evil.", s: "Donald Knuth", tag: "Engineering" },
+      { t: "There are only two hard things in computer science: cache invalidation and naming things.", s: "Phil Karlton", tag: "Engineering" },
+      { t: "Make it work, make it right, make it fast — in that order.", s: "Kent Beck", tag: "Engineering" },
+      { t: "Simplicity is prerequisite for reliability.", s: "Edsger Dijkstra", tag: "Engineering" },
+      { t: "The best way to predict the future is to implement it.", s: "David Heinemeier Hansson", tag: "Engineering" },
+      { t: "Programs must be written for people to read, and only incidentally for machines to execute.", s: "Harold Abelson", tag: "Engineering" },
+      { t: "A distributed system is one where a machine you've never heard of can break your code.", s: "Leslie Lamport", tag: "System Design" },
+      { t: "Scalability is about handling growth gracefully, not about being fast today.", s: "System Design", tag: "System Design" },
+      { t: "Design for failure. Everything fails, all the time.", s: "Werner Vogels", tag: "System Design" },
+      { t: "You can't improve what you don't measure.", s: "Peter Drucker", tag: "System Design" },
+      { t: "Caching is easy. Cache invalidation is where the bodies are buried.", s: "System Design", tag: "System Design" },
+      { t: "Latency is a feature. Treat every millisecond like it owes you money.", s: "Engineering proverb", tag: "System Design" },
+      { t: "Talk is cheap. Show me the code.", s: "Linus Torvalds", tag: "Engineering" },
+      { t: "First, solve the problem. Then, write the code.", s: "John Johnson", tag: "Engineering" },
+      { t: "The function of good software is to make the complex appear simple.", s: "Grady Booch", tag: "Engineering" },
+      { t: "Code is read far more often than it is written.", s: "Guido van Rossum", tag: "Engineering" },
+      { t: "Don't optimize for the interview. Optimize for understanding; the interview follows.", s: "Sankalp", tag: "Career" },
+      { t: "Consistency beats intensity. Show up for the small rep today.", s: "Sankalp", tag: "Career" },
+      { t: "Rejection is redirection. The right offer needs your skill ready, not your luck.", s: "Sankalp", tag: "Career" },
+      { t: "One topic mastered today is one fewer unknown in the room tomorrow.", s: "Sankalp", tag: "Career" },
+    ];
+
+    /* ============================================================
+       RENDER
+    ============================================================ */
+    const $ = s => document.querySelector(s);
+    function esc(s) { return (s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+    function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1600); }
+    function copyText(t) { if (navigator.vibrate) navigator.vibrate(50); try { navigator.clipboard.writeText(t || ""); } catch (e) { } toast("Copied!"); }
+
+    const PRIORITY = { high: "p-high", med: "p-med", low: "p-low" };
+    const STATUS = { wishlist: "Wishlist", applied: "Applied", interview: "Interview", offer: "Offer", rejected: "Rejected" };
+
+    /* ---- Categories (each a distinct accent in the gold/dark palette) ---- */
+    const CATEGORIES = [
+      { name: "Study", color: "#7fa3c8" },   // blue
+      { name: "Work", color: "#d4af6a" },   // gold
+      { name: "Job Hunt", color: "#d4a85a" },   // amber
+      { name: "Home", color: "#7fb88a" },   // green
+      { name: "Health", color: "#c8807f" },   // coral
+      { name: "Money", color: "#c2b25e" },   // olive-gold
+      { name: "People", color: "#b495c4" },   // lavender
+      { name: "General", color: "#a89b7e" }    // taupe
+    ];
+    const CAT_NAMES = CATEGORIES.map(c => c.name);
+    function catColor(name) { const c = CATEGORIES.find(x => x.name === name); return c ? c.color : "#a89b7e"; }
+    function catPill(name) { const c = catColor(name); return `<span class="pill cat" style="color:${c};border-color:${c}66;background:${c}14">${esc(name || "General")}</span>`; }
+
+    const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    let taskFilter = "All";
+    function todayKey() { return dkey(new Date()); }
+    function dkey(d) { const z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); }
+
+    /* ---- Due-date helpers ---- */
+    function dueDateTime(t) {
+      if (!t.due) return null;
+      const [Y, M, D] = t.due.split("-").map(Number);
+      let h = 9, mi = 0; if (t.time) { const p = t.time.split(":"); h = +p[0]; mi = +p[1]; }
+      return new Date(Y, M - 1, D, h, mi, 0, 0);
+    }
+    function isOverdue(t) { if (t.done || !t.due) return false; if (t.time) return dueDateTime(t).getTime() < Date.now(); return t.due < todayKey(); }
+    function isToday(t) { return t.due === todayKey(); }
+    function niceDate(d) { return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }); }
+    function dueLabel(t) {
+      if (!t.due) return "";
+      const pre = isOverdue(t) ? "Overdue · " : "";
+      const datePart = (t.due === todayKey()) ? "Today" : niceDate(dueDateTime(t));
+      return pre + datePart + (t.time ? " " + t.time : "");
+    }
+
+    /* ---- Recurrence: next occurrence date string for a repeat rule ---- */
+    function occurDate(repeat, from, inclusive) {
+      const base = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+      if (repeat.type === "daily") { const d = new Date(base); if (!inclusive) d.setDate(d.getDate() + 1); return dkey(d); }
+      if (repeat.type === "weekly") {
+        const days = (repeat.days && repeat.days.length) ? repeat.days : [base.getDay()];
+        for (let i = inclusive ? 0 : 1; i <= 7; i++) { const d = new Date(base); d.setDate(base.getDate() + i); if (days.includes(d.getDay())) return dkey(d); }
+        return dkey(base);
+      }
+      if (repeat.type === "monthly") {
+        const dom = repeat.date || 1;
+        const mk = (y, m) => { const last = new Date(y, m + 1, 0).getDate(); return new Date(y, m, Math.min(dom, last)); };
+        let d = mk(base.getFullYear(), base.getMonth());
+        if (inclusive ? d < base : d <= base) d = mk(base.getFullYear(), base.getMonth() + 1);
+        return dkey(d);
+      }
+      return "";
+    }
+
+    /* ---- Thought for the day: date-seeded Gita quote (constant all day) ---- */
+    function dateSeed() { const k = todayKey(); let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+    function renderQuoteOfDay() {
+      const gita = QUOTES.filter(q => q.tag === "Gita"); const q = gita[dateSeed() % gita.length] || QUOTES[0];
+      if ($("#qText")) $("#qText").textContent = q.t;
+      if ($("#qSrc")) $("#qSrc").textContent = "— " + q.s;
+      if ($("#qTag")) $("#qTag").textContent = q.tag;
+    }
+
+    /* ---- Streak (consecutive days with ≥1 completed task) ---- */
+    function calcStreak() {
+      const h = (DB.streak && DB.streak.history) || {}; let s = 0; const d = new Date();
+      if (!h[dkey(d)]) d.setDate(d.getDate() - 1);
+      while (h[dkey(d)]) { s++; d.setDate(d.getDate() - 1); }
+      return s;
+    }
+    function markDoneToday() { DB.streak = DB.streak || { history: {} }; const k = todayKey(); DB.streak.history[k] = (DB.streak.history[k] || 0) + 1; }
+
+    /* ============================================================
+       TASK ITEM + completion (with recurrence regeneration)
+    ============================================================ */
+    function taskItemHTML(t) {
+      const over = isOverdue(t), rec = t.repeat && t.repeat.type !== "none";
+      const dl = dueLabel(t);
+      return `<div class="item ${t.done ? 'is-done' : ''}" data-id="${t.id}">
+    <div class="check ${t.done ? 'done' : ''}" data-act="toggle"></div>
+    <div class="body">
+      <div class="ttl">${rec ? '<span class="rec-i" title="Repeats">↻</span> ' : ''}${esc(t.text)}</div>
+      <div class="meta">
+        ${catPill(t.cat)}
+        ${t.priority && t.priority !== "med" ? `<span class="pill ${PRIORITY[t.priority]}">${t.priority}</span>` : ''}
+        ${dl ? `<span class="task-due ${over ? 'over' : (isToday(t) ? 'soon' : '')}">${esc(dl)}</span>` : ''}
+        ${t.remind && t.remind !== "none" ? `<span class="task-due" title="Reminder set">🔔</span>` : ''}
+      </div>
+      ${t.notes ? `<div class="muted" style="margin-top:5px;white-space:pre-wrap">${esc(t.notes)}</div>` : ''}
+    </div>
+    <button class="edit" data-act="edit">✎</button>
+    <button class="del" data-act="del">✕</button>
+  </div>`;
+    }
+    function bindTaskEvents(box) {
+      box.querySelectorAll(".item").forEach(el => {
+        const id = el.dataset.id;
+        el.querySelector('[data-act="toggle"]').onclick = () => toggleTask(id);
+        el.querySelector('[data-act="edit"]').onclick = () => formTask(DB.todos.find(x => x.id === id));
+        el.querySelector('[data-act="del"]').onclick = () => { DB.todos = DB.todos.filter(x => x.id !== id); persist(); renderAll(); scheduleAll(); };
+      });
+    }
+    function toggleTask(id) {
+      if (navigator.vibrate) navigator.vibrate(50);
+      const t = DB.todos.find(x => x.id === id); if (!t) return;
+      if (!t.done) {
+        markDoneToday();
+        if (t.repeat && t.repeat.type !== "none") {
+          // recurring: roll forward to next occurrence instead of disappearing
+          t.due = occurDate(t.repeat, new Date(), false);
+          t.done = false; t.lastNotified = null;
+          toast("✓ Done — next " + niceDate(dueDateTime(t)));
+        } else { t.done = true; toast("✓ Done"); }
+      } else { t.done = false; }
+      persist(); renderAll(); scheduleAll();
+    }
+
+    /* ============================================================
+       TODAY — command center
+    ============================================================ */
+    function greeting() { const h = new Date().getHours(); return h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night"; }
+    function firstName() { const n = ((DB.profile && DB.profile.fullName) || "").trim().split(/\s+/)[0]; return n; }
+    function urgentTask() {
+      const act = DB.todos.filter(t => !t.done);
+      const over = act.filter(isOverdue).sort((a, b) => dueDateTime(a) - dueDateTime(b));
+      if (over.length) return { task: over[0], kind: "overdue", label: "Overdue — do this first" };
+      const today = act.filter(isToday).sort((a, b) => (a.time ? dueDateTime(a).getTime() : 9e15) - (b.time ? dueDateTime(b).getTime() : 9e15));
+      if (today.length) return { task: today[0], kind: "today", label: "Due today" };
+      const study = act.filter(t => t.cat === "Study").sort((a, b) => (a.due ? dueDateTime(a).getTime() : 9e15) - (b.due ? dueDateTime(b).getTime() : 9e15));
+      if (study.length) return { task: study[0], kind: "study", label: "Your study block" };
+      return null;
+    }
+    function renderUrgent() {
+      const box = $("#urgentBox"); if (!box) return;
+      const u = urgentTask();
+      if (!u) { box.innerHTML = `<div class="urgent"><div class="lab">Right now</div><div class="big">You're on top of things 👌</div><div class="muted" style="margin-top:6px">Nothing overdue or due soon.</div></div>`; return; }
+      const t = u.task, over = u.kind === "overdue", rec = t.repeat && t.repeat.type !== "none";
+      box.innerHTML = `<div class="urgent ${over ? 'over' : ''}">
+    <div class="lab">${u.label}</div>
+    <div class="big">${rec ? '↻ ' : ''}${esc(t.text)}</div>
+    <div class="meta">${catPill(t.cat)}${dueLabel(t) ? `<span class="task-due ${over ? 'over' : 'soon'}">${esc(dueLabel(t))}</span>` : ''}</div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn sm" data-act="done">Mark done</button>
+      <button class="btn ghost sm" data-act="open">Edit</button>
+    </div>
+  </div>`;
+      box.querySelector('[data-act="done"]').onclick = () => toggleTask(t.id);
+      box.querySelector('[data-act="open"]').onclick = () => formTask(t);
+    }
+    function renderToday() {
+      const d = new Date();
+      const name = firstName();
+      if ($("#todayGreeting")) $("#todayGreeting").textContent = name ? greeting() + ", " + name : greeting();
+      if ($("#todayDate")) $("#todayDate").textContent = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      renderMissedBanner();
+      renderUrgent();
+      // today's tasks across all categories (overdue + due today + legacy "today" flag)
+      const list = DB.todos.filter(t => !t.done && (isToday(t) || isOverdue(t) || t.today));
+      list.sort((a, b) => {
+        const ra = isOverdue(a) ? 0 : 1, rb = isOverdue(b) ? 0 : 1; if (ra !== rb) return ra - rb;
+        return (a.due ? dueDateTime(a).getTime() : 9e15) - (b.due ? dueDateTime(b).getTime() : 9e15);
+      });
+      const box = $("#todayTasks");
+      if (box) { box.innerHTML = list.length ? list.map(taskItemHTML).join("") : `<div class="allclear">Nothing scheduled for today. 🌙</div>`; bindTaskEvents(box); }
+      // streak
+      const s = calcStreak();
+      if ($("#streakBox")) $("#streakBox").innerHTML = `<div class="card"><div class="streak"><span class="num">${s}🔥</span> ${s === 0 ? "Complete a task to start your streak" : s + " day" + (s > 1 ? "s" : "") + " in a row"}</div></div>`;
+      renderQuoteOfDay();
+    }
+
+    /* ============================================================
+       TASKS view — chip filter + unified list
+    ============================================================ */
+    function renderTasks() {
+      const chipsBox = $("#catChips");
+      if (chipsBox) {
+        const all = ["All", ...CAT_NAMES];
+        chipsBox.innerHTML = all.map(c => `<button class="chip ${taskFilter === c ? 'active' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+        chipsBox.querySelectorAll(".chip").forEach(b => b.onclick = () => { taskFilter = b.dataset.c; renderTasks(); });
+      }
+      renderNotifyPrompt();
+      const box = $("#todoList"); if (!box) return;
+      let items = DB.todos.slice();
+      if (taskFilter !== "All") items = items.filter(t => (t.cat || "General") === taskFilter);
+      if (!items.length) { box.innerHTML = `<div class="empty"><div class="big">☑</div>${taskFilter === "All" ? "No tasks yet. Add one with the + button." : "No " + esc(taskFilter) + " tasks."}</div>`; return; }
+      const rank = t => t.done ? 9e15 : (t.due ? dueDateTime(t).getTime() : 8e15);
+      items.sort((a, b) => rank(a) - rank(b));
+      box.innerHTML = items.map(taskItemHTML).join("");
+      bindTaskEvents(box);
+    }
+
+    /* ============================================================
+       REMINDERS — local notifications (best-effort) + in-app fallback
+    ============================================================ */
+    let reminderTimers = [];
+    function notifySupported() { return ("Notification" in window) && ("serviceWorker" in navigator); }
+    async function ensurePermission() {
+      if (!notifySupported()) return false;
+      if (Notification.permission === "granted") return true;
+      if (Notification.permission === "denied") return false;
+      try { return (await Notification.requestPermission()) === "granted"; } catch (e) { return false; }
+    }
+    function reminderTime(t) {
+      if (!t.due || !t.remind || t.remind === "none") return null;
+      const base = dueDateTime(t); if (!base) return null;
+      if (t.remind === "attime") return base;
+      if (t.remind === "10min") return new Date(base.getTime() - 10 * 60000);
+      if (t.remind === "1hour") return new Date(base.getTime() - 60 * 60000);
+      if (t.remind === "custom" && t.remindAt) { const [Y, M, D] = t.due.split("-").map(Number); const p = t.remindAt.split(":"); return new Date(Y, M - 1, D, +p[0], +p[1], 0, 0); }
+      return null;
+    }
+    async function scheduleAll() {
+      if (!notifySupported() || Notification.permission !== "granted") return;
+      let reg = null; try { reg = await navigator.serviceWorker.ready; } catch (e) { return; }
+      const supportsTrigger = ("showTrigger" in Notification.prototype) && (typeof TimestampTrigger !== "undefined");
+      reminderTimers.forEach(clearTimeout); reminderTimers = [];
+      const now = Date.now(), horizon = now + 7 * 86400000;
+      for (const t of DB.todos) {
+        if (t.done) continue;
+        const rt = reminderTime(t); if (!rt) continue;
+        const ts = rt.getTime(); if (ts <= now || ts > horizon) continue;
+        const opts = { body: (t.cat || "Reminder") + (t.time ? " · " + t.time : ""), tag: "sankalp-" + t.id, icon: "launchericon-192x192.png", badge: "launchericon-192x192.png", data: { id: t.id } };
+        if (supportsTrigger) { try { await reg.showNotification("🔔 " + t.text, { ...opts, showTrigger: new TimestampTrigger(ts) }); continue; } catch (e) { } }
+        if (ts - now < 24 * 3600000) { reminderTimers.push(setTimeout(() => { reg.showNotification("🔔 " + t.text, opts); t.lastNotified = rt.toISOString(); persist(); }, ts - now)); }
+      }
+    }
+    function missedReminders() {
+      const now = Date.now(), out = [];
+      for (const t of DB.todos) {
+        if (t.done) continue; const rt = reminderTime(t); if (!rt) continue;
+        const ts = rt.getTime();
+        if (ts <= now && now - ts < 2 * 86400000 && t.lastNotified !== rt.toISOString()) out.push(t);
+      }
+      return out;
+    }
+    function renderMissedBanner() {
+      const box = $("#missedBanner"); if (!box) return;
+      const m = missedReminders();
+      if (!m.length) { box.innerHTML = ""; return; }
+      box.innerHTML = `<div class="banner"><b>🔔 Reminder${m.length > 1 ? "s" : ""} while you were away:</b><br>${m.map(t => "• " + esc(t.text) + (t.time ? " (" + esc(t.time) + ")" : "")).join("<br>")}<div class="btn-row" style="margin-top:8px"><button class="btn ghost sm" id="missedOk">Got it</button></div></div>`;
+      $("#missedOk").onclick = () => { m.forEach(t => { const rt = reminderTime(t); if (rt) t.lastNotified = rt.toISOString(); }); persist(); renderMissedBanner(); };
+    }
+    function renderNotifyPrompt() {
+      const box = $("#notifyPrompt"); if (!box) return;
+      if (!notifySupported() || Notification.permission === "granted") { box.innerHTML = ""; return; }
+      if (Notification.permission === "denied") { box.innerHTML = `<div class="banner">Reminders are blocked. Enable notifications for this site in your browser settings to use task reminders.</div>`; return; }
+      box.innerHTML = `<div class="banner"><b>Turn on reminders?</b> Get nudged for things like DSA at 6pm. Background delivery works best on <b>Android with Sankalp installed</b> to the home screen; otherwise you'll see reminders in-app when you next open it.<div class="btn-row" style="margin-top:8px"><button class="btn sm" id="enableNotif">Enable reminders</button></div></div>`;
+      $("#enableNotif").onclick = async () => { const ok = await ensurePermission(); renderNotifyPrompt(); if (ok) { scheduleAll(); toast("Reminders on"); } };
+    }
+
+    /* ============================================================
+       SEEDS + MIGRATIONS
+    ============================================================ */
+    function makeSeeds() {
+      const now = new Date();
+      const wk = days => ({ type: "weekly", days, date: null });
+      const mk = (text, cat, priority, repeat, time, remind) => ({ id: uid(), text, cat, priority, done: false, due: occurDate(repeat, now, true), time: time || "", repeat, remind: remind || "none", remindAt: "", notes: "", lastNotified: null });
+      return [
+        mk("Study DSA", "Study", "high", wk([1, 2, 3, 4, 5]), "18:00", "attime"),
+        mk("Study System Design", "Study", "med", wk([1, 2, 3, 4, 5]), "19:00", "none"),
+        mk("Apply to 2 jobs", "Job Hunt", "high", wk([1]), "", "none"),
+        mk("Laundry", "Home", "med", wk([0]), "", "none"),
+        mk("Clean room", "Home", "low", wk([6]), "", "none"),
+        mk("Groceries check", "Home", "med", wk([6]), "", "none"),
+        mk("Call family", "People", "med", wk([0]), "19:00", "none"),
+        mk("Pay rent", "Money", "high", { type: "monthly", days: [], date: 1 }, "", "attime")
+      ];
+    }
+    const CAT_MAP = { Study: "Study", Coding: "Study", Applications: "Job Hunt", Personal: "General", Health: "Health", General: "General", Work: "Work", "Job Hunt": "Job Hunt", Home: "Home", Money: "Money", People: "People" };
+    function normalizeTask(t) {
+      t.cat = CAT_MAP[t.cat] || "General";
+      if (!t.repeat || typeof t.repeat !== "object") t.repeat = { type: "none", days: [], date: null };
+      if (t.due === undefined) t.due = "";
+      if (t.time === undefined) t.time = "";
+      if (t.remind === undefined) t.remind = "none";
+      if (t.remindAt === undefined) t.remindAt = "";
+      if (t.notes === undefined) t.notes = "";
+      if (t.lastNotified === undefined) t.lastNotified = null;
+      return t;
+    }
+    function runMigrations() {
+      if (!DB.streak || typeof DB.streak !== "object") DB.streak = { history: {} };
+      if (Array.isArray(DB.study) && DB.study.length) {
+        for (const s of DB.study) {
+          const note = (s.note ? s.note + "\n" : "") + "Progress: " + (s.progress || 0) + "%";
+          DB.todos.push(normalizeTask({ id: uid(), text: s.topic || "Study topic", cat: "Study", priority: "med", done: false, notes: note }));
+        }
+        DB.study = [];
+      }
+      DB.todos = (DB.todos || []).map(normalizeTask);
+    }
+
+    function renderApps() {
+      const box = $("#appsList");
+      if (!DB.apps.length) { box.innerHTML = `<div class="empty"><div class="big">⬢</div>No applications tracked yet.</div>`; return; }
+      const order = ["interview", "applied", "offer", "wishlist", "rejected"];
+      const sorted = [...DB.apps].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
+      box.innerHTML = sorted.map(a => `
+    <div class="card row" data-id="${a.id}">
+      <div class="body" style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="ttl" style="font-size:15px">${esc(a.company)}</span>
+          <span class="pill s-${a.status}">${STATUS[a.status]}</span>
+        </div>
+        <div class="muted" style="margin-top:3px">${esc(a.role || "")}${a.date ? ` · ${esc(a.date)}` : ""}</div>
+        ${a.notes ? `<div class="muted" style="margin-top:5px">${esc(a.notes)}</div>` : ""}
+        ${a.link ? `<a class="linkout" href="${esc(a.link)}" target="_blank" rel="noopener">Open posting ↗</a>` : ""}
+      </div>
+      <button class="edit" data-act="edit">✎</button>
+      <button class="del" data-act="del">✕</button>
+    </div>`).join("");
+      box.querySelectorAll(".card").forEach(el => {
+        el.querySelector('[data-act="edit"]').onclick = () => formApp(DB.apps.find(x => x.id === el.dataset.id));
+        el.querySelector('[data-act="del"]').onclick = () => { DB.apps = DB.apps.filter(x => x.id !== el.dataset.id); persist(); renderApps(); };
+      });
+    }
+
+    function renderRes() {
+      const box = $("#resList");
+      if (!DB.res.length) { box.innerHTML = `<div class="empty"><div class="big">⬓</div>No resources saved yet.</div>`; return; }
+      const topics = [...new Set(DB.res.map(r => r.topic || "General"))];
+      box.innerHTML = topics.map(tp => {
+        const items = DB.res.filter(r => (r.topic || "General") === tp);
+        return `<div class="section-label">${esc(tp)}</div>` + items.map(r => `
+      <div class="card row" data-id="${r.id}">
+        <div class="body" style="flex:1">
+          <a class="ttl" style="font-size:15px;color:var(--ink);text-decoration:none" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)} ↗</a>
+          ${r.note ? `<div class="muted" style="margin-top:4px">${esc(r.note)}</div>` : ""}
+        </div>
+        <button class="edit" data-act="edit">✎</button>
+        <button class="del" data-act="del">✕</button>
+      </div>`).join("");
+      }).join("");
+      box.querySelectorAll(".card").forEach(el => {
+        el.querySelector('[data-act="edit"]').onclick = () => formRes(DB.res.find(x => x.id === el.dataset.id));
+        el.querySelector('[data-act="del"]').onclick = () => { DB.res = DB.res.filter(x => x.id !== el.dataset.id); persist(); renderRes(); };
+      });
+    }
+
+    function renderVault() {
+      const box = $("#vaultList");
+      if (!DB.vault.length) { box.innerHTML = `<div class="empty"><div class="big">⬡</div>No saved details yet. Add the things you re-type often.</div>`; return; }
+      box.innerHTML = DB.vault.map(v => `
+    <div class="vault-row" data-id="${v.id}">
+      <div style="flex:1;min-width:0">
+        <div class="k">${esc(v.key)}</div>
+        <div class="v">${esc(v.value)}</div>
+      </div>
+      <button class="copy" data-act="copy">Copy</button>
+      <button class="edit" data-act="edit">✎</button>
+      <button class="del" data-act="del">✕</button>
+    </div>`).join("");
+      box.querySelectorAll(".vault-row").forEach(el => {
+        const id = el.dataset.id;
+        el.querySelector('[data-act="copy"]').onclick = () => copyText((DB.vault.find(x => x.id === id) || {}).value);
+        el.querySelector('[data-act="edit"]').onclick = () => formVault(DB.vault.find(x => x.id === id));
+        el.querySelector('[data-act="del"]').onclick = () => { DB.vault = DB.vault.filter(x => x.id !== id); persist(); renderVault(); };
+      });
+    }
+
+    function renderAll() { renderToday(); renderTasks(); renderApps(); renderRes(); renderVault(); renderProfile(); renderQuickFill(); }
+
+    /* ============================================================
+       PROFILE — placement data (inline edit + tap to copy)
+    ============================================================ */
+    function profileFieldHTML(f) {
+      const val = DB.profile[f.k] || "";
+      if (f.sensitive) {
+        return `<div class="vault-row" data-k="${f.k}">
+      <div style="flex:1;min-width:0">
+        <div class="k">${esc(f.label)}</div>
+        <input class="pf-input" type="password" data-k="${f.k}" value="${esc(val)}" placeholder="Not set — tap to add">
+      </div>
+      <button class="copy tiny" data-act="reveal">Reveal</button>
+      <button class="copy tiny" data-act="copy">Copy</button>
+    </div>`;
+      }
+      const inp = f.multi
+        ? `<textarea class="pf-input" data-k="${f.k}" rows="2" placeholder="Not set">${esc(val)}</textarea>`
+        : `<input class="pf-input" data-k="${f.k}" value="${esc(val)}" placeholder="Not set">`;
+      return `<div class="vault-row" data-k="${f.k}">
+    <div style="flex:1;min-width:0"><div class="k">${esc(f.label)}</div>${inp}</div>
+    <button class="copy tiny" data-act="copy">Copy</button>
+  </div>`;
+    }
+    function renderProfileGroups() {
+      const box = $("#profileBody"); if (!box) return;
+      box.innerHTML = PROFILE_GROUPS.map(g => {
+        const open = profileOpen[g.id] !== false;
+        return `<div class="pgroup">
+      <button class="pgroup-h" data-g="${g.id}"><span>${esc(g.label)}</span><span class="chev">${open ? '▾' : '▸'}</span></button>
+      <div class="pgroup-body" style="${open ? '' : 'display:none'}">${g.fields.map(profileFieldHTML).join("")}</div>
+    </div>`;
+      }).join("");
+      box.querySelectorAll(".pgroup-h").forEach(h => h.onclick = () => { const g = h.dataset.g; profileOpen[g] = profileOpen[g] === false; renderProfileGroups(); });
+      box.querySelectorAll(".pf-input").forEach(inp => inp.onchange = () => { DB.profile[inp.dataset.k] = inp.value; persist(); });
+      box.querySelectorAll(".vault-row").forEach(row => {
+        const k = row.dataset.k;
+        const cp = row.querySelector('[data-act="copy"]'); if (cp) cp.onclick = () => copyText(DB.profile[k]);
+        const rv = row.querySelector('[data-act="reveal"]'); if (rv) rv.onclick = () => {
+          const i = row.querySelector(".pf-input"); const hidden = i.type === "password";
+          i.type = hidden ? "text" : "password"; rv.textContent = hidden ? "Hide" : "Reveal";
+        };
+      });
+    }
+    function renderProfile() {
+      renderProfileGroups();
+      renderGitHub(DB.github && DB.github.cache);
+      renderLeetCode(DB.leetcode && DB.leetcode.cache);
+      renderSheet();
+      const su = $("#sheetUrl"); if (su) su.value = (DB.sheet && DB.sheet.url) || "";
+    }
+
+    /* ============================================================
+       CODING PROFILES — GitHub (public REST) + LeetCode (/api)
+    ============================================================ */
+    function okJson(r) {
+      if (!r.ok) { throw new Error(r.status === 403 ? "GitHub rate limit reached — try again in a while" : "GitHub error " + r.status); }
+      return r.json();
+    }
+    function extractCommits(events) {
+      const out = [];
+      for (const ev of events || []) {
+        if (ev.type === "PushEvent" && ev.payload && ev.payload.commits) {
+          for (const c of ev.payload.commits) out.push({ msg: c.message, repo: ev.repo && ev.repo.name, date: ev.created_at });
+        }
+      }
+      return out.slice(0, 6);
+    }
+    function ghShell(inner, stale) {
+      const user = ghUser();
+      return `<div style="display:flex;align-items:center;justify-content:space-between">
+      <div class="ttl" style="font-size:15px">GitHub ${user ? `<span class="muted" style="font-size:12px">@${esc(user)}</span>` : ''}</div>
+      <button class="btn ghost sm" id="ghRefresh" title="Refresh">↻</button>
+    </div>${stale ? '<div class="muted-note" style="color:var(--amber)">Showing cached data — live refresh failed.</div>' : ''}${inner}`;
+    }
+    function setGh(inner, stale) { const b = $("#ghCard"); if (!b) return; b.innerHTML = ghShell(inner, stale); const r = $("#ghRefresh"); if (r) r.onclick = () => loadGitHub(true); }
+    function renderGitHub(d, stale) {
+      if (!ghUser()) { setGh(`<div class="muted" style="margin-top:8px">Set your GitHub username in the <b>Coding Profiles</b> section above to see stats here.</div>`); return; }
+      if (!d) { setGh(`<div class="muted" style="margin-top:8px">Tap ↻ to load your GitHub stats.</div>`); return; }
+      const ts = DB.github && DB.github.ts ? `<div class="muted-note">Updated ${new Date(DB.github.ts).toLocaleString()}</div>` : "";
+      const repos = (d.repos || []).map(r => `<div class="repo">
+      <a class="linkout" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)} ↗</a>
+      <span class="muted"> ${r.language ? esc(r.language) + " · " : ""}${r.updated ? new Date(r.updated).toLocaleDateString() : ""}</span>
+    </div>`).join("") || `<div class="muted" style="font-size:12px">No public repos.</div>`;
+      const commits = (d.commits || []).map(c => `<div class="commit">
+      <div>${esc((c.msg || "").split("\n")[0])}</div>
+      <div class="muted" style="font-size:11px">${esc(c.repo || "")} · ${c.date ? new Date(c.date).toLocaleDateString() : ""}</div>
+    </div>`).join("") || `<div class="muted" style="font-size:12px">No recent public pushes.</div>`;
+      setGh(`<div class="stat">
+      <div><div class="n">${d.public_repos ?? "–"}</div><div class="l">Repos</div></div>
+      <div><div class="n">${d.followers ?? "–"}</div><div class="l">Followers</div></div>
+    </div>
+    <div class="section-label" style="margin:8px 0 0">Latest repos</div>${repos}
+    <div class="section-label" style="margin:12px 0 0">Recent commits</div>${commits}${ts}`, stale);
+    }
+    async function loadGitHub(force) {
+      const handle = ghUser();
+      if (!handle) { renderGitHub(null); return; }
+      const SIX = 6 * 3600 * 1000, g = DB.github || {};
+      if (!force && g.cache && g.ts && Date.now() - g.ts < SIX) { renderGitHub(g.cache); return; }
+      setGh(`<div class="muted" style="margin-top:8px">Loading…</div>`);
+      try {
+        const [user, repos, events] = await Promise.all([
+          fetch(`https://api.github.com/users/${encodeURIComponent(handle)}`).then(okJson),
+          fetch(`https://api.github.com/users/${encodeURIComponent(handle)}/repos?sort=updated&per_page=5`).then(okJson),
+          fetch(`https://api.github.com/users/${encodeURIComponent(handle)}/events/public`).then(okJson)
+        ]);
+        const data = {
+          followers: user.followers, public_repos: user.public_repos, html_url: user.html_url, name: user.name,
+          repos: (repos || []).map(r => ({ name: r.name, language: r.language, updated: r.updated_at, url: r.html_url })),
+          commits: extractCommits(events)
+        };
+        DB.github = { cache: data, ts: Date.now() }; persist(); renderGitHub(data);
+      } catch (e) {
+        if (g.cache) { renderGitHub(g.cache, true); } else { setGh(`<div class="muted" style="margin-top:8px;color:var(--red)">${esc(e.message || "Couldn't reach GitHub")}.</div>`); }
+      }
+    }
+    function lcShell(inner, stale) {
+      const user = lcUser();
+      return `<div style="display:flex;align-items:center;justify-content:space-between">
+      <div class="ttl" style="font-size:15px">LeetCode ${user ? `<span class="muted" style="font-size:12px">@${esc(user)}</span>` : ''}</div>
+      <button class="btn ghost sm" id="lcRefresh" title="Refresh">↻</button>
+    </div>${stale ? '<div class="muted-note" style="color:var(--amber)">Showing cached data — live refresh failed.</div>' : ''}${inner}`;
+    }
+    function setLc(inner, stale) { const b = $("#lcCard"); if (!b) return; b.innerHTML = lcShell(inner, stale); const r = $("#lcRefresh"); if (r) r.onclick = () => loadLeetCode(true); }
+    function renderLeetCode(d, stale) {
+      if (!lcUser()) { setLc(`<div class="muted" style="margin-top:8px">Set your LeetCode username in the <b>Coding Profiles</b> section above to see stats here.</div>`); return; }
+      if (!d) { setLc(`<div class="muted" style="margin-top:8px">Tap ↻ to load your LeetCode stats.</div>`); return; }
+      const ts = DB.leetcode && DB.leetcode.ts ? `<div class="muted-note">Updated ${new Date(DB.leetcode.ts).toLocaleString()}</div>` : "";
+      setLc(`<div class="stat">
+      <div><div class="n">${d.total ?? "–"}</div><div class="l">Solved</div></div>
+      <div><div class="n">${d.ranking ? "#" + d.ranking.toLocaleString() : "–"}</div><div class="l">Rank</div></div>
+      <div><div class="n" style="color:var(--blue)">${d.contestRating ? d.contestRating : "–"}</div><div class="l">Contest</div></div>
+    </div>
+    <div class="stat">
+      <div><div class="n" style="color:var(--green)">${d.easy ?? "–"}</div><div class="l">Easy</div></div>
+      <div><div class="n" style="color:var(--amber)">${d.medium ?? "–"}</div><div class="l">Medium</div></div>
+      <div><div class="n" style="color:var(--red)">${d.hard ?? "–"}</div><div class="l">Hard</div></div>
+      ${d.attendedContests ? `<div><div class="n" style="color:var(--gold)">${d.attendedContests}</div><div class="l">Contests</div></div>` : ""}
+    </div>${ts}`, stale);
+    }
+    async function loadLeetCode(force) {
+      const handle = lcUser();
+      if (!handle) { renderLeetCode(null); return; }
+      const SIX = 6 * 3600 * 1000, l = DB.leetcode || {};
+      if (!force && l.cache && l.ts && Date.now() - l.ts < SIX) { renderLeetCode(l.cache); return; }
+      setLc(`<div class="muted" style="margin-top:8px">Loading…</div>`);
+      try {
+        const res = await fetch("https://leetcode-stats-api.herokuapp.com/" + encodeURIComponent(handle));
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const raw = await res.json();
+        if (raw.status === "error") throw new Error(raw.message || "LeetCode API error");
+        const data = { total: raw.totalSolved ?? null, easy: raw.easySolved ?? null, medium: raw.mediumSolved ?? null, hard: raw.hardSolved ?? null, ranking: raw.ranking ?? null, contestRating: null, attendedContests: null };
+        DB.leetcode = { cache: data, ts: Date.now() }; persist(); renderLeetCode(data);
+      } catch (e) {
+        if (l.cache) { renderLeetCode(l.cache, true); }
+        else { setLc(`<div class="muted" style="margin-top:8px;color:var(--red)">${esc(e.message || "Couldn’t reach LeetCode")}. Stats will appear once the API is reachable.</div>`); }
+      }
+    }
+
+    /* ============================================================
+       GOOGLE SHEET (published CSV) — portfolio docs table
+    ============================================================ */
+    function parseCSV(text) {
+      const rows = []; let row = [], cur = "", q = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+        else if (c === '"') q = true;
+        else if (c === ",") { row.push(cur); cur = ""; }
+        else if (c === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; }
+        else if (c === "\r") { }
+        else cur += c;
+      }
+      if (cur.length || row.length) { row.push(cur); rows.push(row); }
+      return rows.filter(r => r.some(c => c !== ""));
+    }
+    function linkify(s) {
+      s = s || "";
+      if (/^https?:\/\//i.test(s.trim())) return `<a class="linkout" href="${esc(s.trim())}" target="_blank" rel="noopener">${esc(s.trim())} ↗</a>`;
+      return esc(s);
+    }
+    function renderSheet() {
+      const box = $("#sheetCard"); if (!box) return;
+      const s = DB.sheet || {};
+      if (!s.url) { box.innerHTML = `<div class="empty"><div class="big">▤</div>No sheet linked yet. Publish a Google Sheet to the web as CSV and paste its URL in Settings below — your portfolio docs will show here as a table.</div>`; return; }
+      if (s.error) { box.innerHTML = `<div class="card"><div class="muted" style="color:var(--red)">Couldn't load sheet: ${esc(s.error)}</div><div class="muted-note">Check the URL is a published <b>CSV</b> link, then tap Refresh sheet.</div></div>`; return; }
+      if (!s.cache || !s.cache.length) { box.innerHTML = `<div class="card"><div class="muted">Sheet linked. Tap <b>Refresh sheet</b> to load rows.</div></div>`; return; }
+      const head = s.cache[0], body = s.cache.slice(1);
+      box.innerHTML = `<div class="card tbl-wrap">
+    <table class="tbl"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+    <tbody>${body.map(r => `<tr>${r.map(c => `<td>${linkify(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    <div class="muted-note">Updated ${s.ts ? new Date(s.ts).toLocaleString() : ""}</div>
+  </div>`;
+    }
+    async function loadSheet(force) {
+      const s = DB.sheet || {}; if (!s.url) { renderSheet(); return; }
+      const SIX = 6 * 3600 * 1000;
+      if (!force && s.cache && s.ts && Date.now() - s.ts < SIX) { renderSheet(); return; }
+      try {
+        const res = await fetch(s.url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        DB.sheet = { ...s, cache: parseCSV(await res.text()), ts: Date.now(), error: null };
+      } catch (e) { DB.sheet = { ...s, error: e.message }; }
+      persist(); renderSheet();
+    }
+
+    /* ============================================================
+       BACKUP — export / import all data as JSON
+    ============================================================ */
+    function exportData() {
+      DB.meta = { ...(DB.meta || {}), lastExport: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(DB, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = `sankalp-backup-${todayKey()}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      persist(); toast("Exported"); renderBackupStatus();
+    }
+    /* Returns true only if the parsed object looks like a real Sankalp backup. */
+    function isValidBackup(data) {
+      if (typeof data !== "object" || !data || Array.isArray(data)) return false;
+      return REQUIRED_KEYS.every(k => k in data);
+    }
+    function importData(file) {
+      const reader = new FileReader();
+      reader.onerror = () => toast("❌ Couldn't read that file");
+      reader.onload = () => {
+        let data;
+        try { data = JSON.parse(reader.result); }
+        catch (e) { toast("❌ Not valid JSON — data left untouched"); return; }
+        if (!isValidBackup(data)) { toast("❌ Not a Sankalp backup — data left untouched"); return; }
+        const oldCount = DB.todos.length, oldVault = DB.vault.length;
+        if (!confirm("Replace ALL current data with this backup?\nCurrent: " + oldCount + " tasks, " + oldVault + " vault items\nThis cannot be undone.")) return;
+        DB = { ...structuredClone(DEFAULT), ...data };
+        runMigrations();
+        persist(); renderAll(); scheduleAll(); closeModal();
+        const newCount = DB.todos.length, newVault = DB.vault.length;
+        setTimeout(() => toast("✅ Imported: " + newCount + " tasks, " + newVault + " vault items"), 300);
+      };
+      reader.readAsText(file);
+    }
+
+    /* ---- Backup panel (opened from the header button) ---- */
+    function lastExportText() {
+      const iso = DB.meta && DB.meta.lastExport;
+      if (!iso) return { line: "You haven't exported a backup yet.", warn: true };
+      const when = new Date(iso);
+      const days = Math.floor((Date.now() - when.getTime()) / 86400000);
+      const stamp = when.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+      if (days > 7) return { line: `Last export: ${stamp} (${days} days ago). It's been over a week — a fresh backup is a good idea.`, warn: true };
+      return { line: `Last export: ${stamp}${days > 0 ? ` (${days} day${days > 1 ? "s" : ""} ago)` : " (today)"}.`, warn: false };
+    }
+    function renderBackupStatus() {
+      const el = $("#backupStatus"); if (!el) return;
+      const s = lastExportText();
+      el.innerHTML = s.line;
+      el.style.color = s.warn ? "var(--amber)" : "var(--ink-faint)";
+    }
+    function openBackup() {
+      openModal(`<h3>Backup</h3>
+    <div class="muted" style="margin-bottom:14px">All your data lives on this device only. Export a JSON file to keep it safe or move it to another device; import to restore.</div>
+    <div class="banner" id="backupStatus" style="margin-top:0"></div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn" id="bk_export">⬇ Export backup</button>
+      <button class="btn ghost" id="bk_import">⬆ Import backup</button>
+      <input type="file" id="bk_file" accept="application/json,.json" style="display:none">
+    </div>
+    <div class="muted-note">Export saves <code>sankalp-backup-${todayKey()}.json</code>. Import asks to confirm before replacing data, and ignores any file that isn't a valid Sankalp backup.</div>
+    <div class="btn-row" style="margin-top:16px"><button class="btn ghost" id="bk_close">Close</button></div>`);
+      renderBackupStatus();
+      $("#bk_export").onclick = exportData;
+      $("#bk_import").onclick = () => $("#bk_file").click();
+      $("#bk_file").onchange = e => { if (e.target.files[0]) { importData(e.target.files[0]); e.target.value = ""; } };
+      $("#bk_close").onclick = closeModal;
+    }
+
+    /* ============================================================
+       MODAL FORMS (add buttons)
+    ============================================================ */
+    function openModal(html) { $("#sheet").innerHTML = html; $("#modal").classList.add("open"); }
+    function closeModal() { $("#modal").classList.remove("open"); }
+    $("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+
+    function addForCurrentView() {
+      const v = currentView;
+      if (v === "today" || v === "todo") formTask();
+      else if (v === "apps") formApp();
+      else if (v === "res") formRes();
+      else if (v === "vault") formVault();
+      else if (v === "profile") formTask();   // "+" on Profile → add task (same as Today/Tasks)
+    }
+
+    function formTask(ex) {
+      const e = ex || {};
+      const rep = e.repeat || { type: "none", days: [], date: 1 };
+      const catOpts = CATEGORIES.map(c => `<option>${c.name}</option>`).join("");
+      const presets = { Study: ["DSA", "System Design", "Mock Interview", "Revise notes"], Home: ["Laundry", "Clean room", "Groceries", "Pay rent", "Call family"] };
+      openModal(`<h3>${ex ? "Edit task" : "New task"}</h3>
+    <div class="field"><label>Task</label><input id="f_text" placeholder="What needs doing?" spellcheck="true" autocorrect="on" autocapitalize="sentences"></div>
+    <div id="presets" class="btn-row" style="margin:-6px 0 12px;display:none"></div>
+    <div class="grid2">
+      <div class="field"><label>Category</label><select id="f_cat">${catOpts}</select></div>
+      <div class="field"><label>Priority</label><select id="f_pri"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Due date</label><input id="f_due" type="date"></div>
+      <div class="field"><label>Due time</label><input id="f_time" type="time"></div>
+    </div>
+    <div class="field"><label>Repeat</label>
+      <select id="f_rep"><option value="none">None</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+    <div class="field" id="wrapDays" style="display:none"><label>Repeat on</label>
+      <div class="btn-row" id="dayPicks">${DOW.map((d, i) => `<button type="button" class="chip" data-d="${i}">${d}</button>`).join("")}</div></div>
+    <div class="field" id="wrapDom" style="display:none"><label>Day of month</label><input id="f_dom" type="number" min="1" max="31" inputmode="numeric"></div>
+    <div class="field"><label>Remind me</label>
+      <select id="f_remind"><option value="none">None</option><option value="attime">At time</option><option value="10min">10 min before</option><option value="1hour">1 hour before</option><option value="custom">At a custom time</option></select></div>
+    <div class="field" id="wrapCustom" style="display:none"><label>Reminder time</label><input id="f_remindAt" type="time"></div>
+    <div class="muted-note">🔔 Reminders fire best on <b>Android with Sankalp installed</b> to the home screen. On iPhone, or when the browser is fully closed, you'll see the reminder in-app the next time you open Sankalp.</div>
+    <div class="field"><label>Notes</label><textarea id="f_notes" placeholder="Anything to remember…" spellcheck="true" autocorrect="on" autocapitalize="sentences"></textarea></div>
+    <div class="btn-row"><button class="btn" id="f_save">${ex ? "Save" : "Add task"}</button><button class="btn ghost" id="f_cancel">Cancel</button></div>`);
+      $("#f_text").value = e.text || ""; $("#f_cat").value = e.cat || "General"; $("#f_pri").value = e.priority || "med";
+      $("#f_due").value = e.due || ""; $("#f_time").value = e.time || ""; $("#f_rep").value = rep.type || "none";
+      $("#f_dom").value = rep.date || 1; $("#f_remind").value = e.remind || "none"; $("#f_remindAt").value = e.remindAt || ""; $("#f_notes").value = e.notes || "";
+      const picked = new Set(rep.days || []);
+      const refreshDays = () => document.querySelectorAll("#dayPicks .chip").forEach(b => b.classList.toggle("active", picked.has(+b.dataset.d)));
+      document.querySelectorAll("#dayPicks .chip").forEach(b => b.onclick = () => { const d = +b.dataset.d; picked.has(d) ? picked.delete(d) : picked.add(d); refreshDays(); });
+      refreshDays();
+      const syncRep = () => { const v = $("#f_rep").value; $("#wrapDays").style.display = v === "weekly" ? "" : "none"; $("#wrapDom").style.display = v === "monthly" ? "" : "none"; };
+      const syncRemind = () => { $("#wrapCustom").style.display = $("#f_remind").value === "custom" ? "" : "none"; };
+      const syncPresets = () => {
+        const cat = $("#f_cat").value;
+        const box = $("#presets");
+        if (presets[cat]) {
+          box.innerHTML = presets[cat].map(p => `<button type="button" class="chip" data-p="${esc(p)}">${esc(p)}</button>`).join("");
+          box.style.display = "flex";
+          box.querySelectorAll(".chip").forEach(b => b.onclick = () => { $("#f_text").value = b.dataset.p; b.classList.add("active"); });
+        } else { box.style.display = "none"; }
+      };
+      $("#f_rep").onchange = syncRep; $("#f_remind").onchange = syncRemind; $("#f_cat").onchange = syncPresets;
+      syncRep(); syncRemind(); syncPresets();
+      $("#f_cancel").onclick = closeModal;
+      $("#f_save").onclick = async () => {
+        const text = $("#f_text").value.trim(); if (!text) { toast("Enter a task"); return; }
+        const type = $("#f_rep").value;
+        const repeat = { type, days: type === "weekly" ? [...picked].sort((a, b) => a - b) : [], date: type === "monthly" ? (+$("#f_dom").value || 1) : null };
+        if (type === "weekly" && !repeat.days.length) { toast("Pick at least one day"); return; }
+        let due = $("#f_due").value, time = $("#f_time").value;
+        if (type !== "none" && !due) due = occurDate(repeat, new Date(), true);   // auto first occurrence
+        const remind = $("#f_remind").value;
+        const data = { text, cat: $("#f_cat").value, priority: $("#f_pri").value, due, time, repeat, remind, remindAt: $("#f_remindAt").value, notes: $("#f_notes").value.trim() };
+        if (ex) Object.assign(ex, data); else DB.todos.unshift({ id: uid(), done: false, lastNotified: null, ...data });
+        persist();
+        if (remind !== "none" && notifySupported() && Notification.permission === "default") await ensurePermission();
+        renderAll(); scheduleAll(); closeModal(); toast(ex ? "Task updated" : "Task added");
+      };
+    }
+    function formApp(ex) {
+      const e = ex || {};
+      openModal(`<h3>${ex ? "Edit application" : "New application"}</h3>
+    <div class="grid2">
+      <div class="field"><label>Company</label><input id="f_co" placeholder="Company" spellcheck="true" autocorrect="on" autocapitalize="sentences"></div>
+      <div class="field"><label>Role</label><input id="f_role" placeholder="Role" spellcheck="true" autocorrect="on" autocapitalize="sentences"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Status</label>
+        <select id="f_status">
+          <option value="wishlist">Wishlist — to apply</option>
+          <option value="applied">Applied</option>
+          <option value="interview">Interview</option>
+          <option value="offer">Offer</option>
+          <option value="rejected">Rejected</option>
+        </select></div>
+      <div class="field"><label>Date</label><input id="f_date" type="date"></div>
+    </div>
+    <div class="field"><label>Link (posting / proof)</label><input id="f_link" placeholder="https://" inputmode="url"></div>
+    <div class="field"><label>Notes</label><textarea id="f_notes" placeholder="Referral, recruiter, next step…" spellcheck="true" autocorrect="on" autocapitalize="sentences"></textarea></div>
+    <div class="btn-row"><button class="btn" id="f_save">Save</button><button class="btn ghost" id="f_cancel">Cancel</button></div>`);
+      $("#f_co").value = e.company || ""; $("#f_role").value = e.role || ""; $("#f_status").value = e.status || "applied"; $("#f_date").value = e.date || ""; $("#f_link").value = e.link || ""; $("#f_notes").value = e.notes || "";
+      $("#f_cancel").onclick = closeModal;
+      $("#f_save").onclick = () => {
+        const company = $("#f_co").value.trim(); if (!company) return;
+        const data = { company, role: $("#f_role").value.trim(), status: $("#f_status").value, date: $("#f_date").value, link: $("#f_link").value.trim(), notes: $("#f_notes").value.trim() };
+        if (ex) Object.assign(ex, data); else DB.apps.unshift({ id: uid(), ...data });
+        persist(); renderApps(); closeModal(); toast(ex ? "Application updated" : "Application saved");
+      };
+    }
+    function formRes(ex) {
+      const e = ex || {};
+      openModal(`<h3>${ex ? "Edit resource" : "New resource"}</h3>
+    <div class="field"><label>Title</label><input id="f_title" placeholder="e.g. NeetCode roadmap" spellcheck="true" autocorrect="on" autocapitalize="sentences"></div>
+    <div class="field"><label>URL</label><input id="f_url" placeholder="https://" inputmode="url"></div>
+    <div class="field"><label>Topic</label><input id="f_topic" placeholder="e.g. DSA, System Design, OS" spellcheck="true" autocorrect="on" autocapitalize="sentences"></div>
+    <div class="field"><label>Note</label><textarea id="f_note" placeholder="Why it's useful…" spellcheck="true" autocorrect="on" autocapitalize="sentences"></textarea></div>
+    <div class="btn-row"><button class="btn" id="f_save">Save</button><button class="btn ghost" id="f_cancel">Cancel</button></div>`);
+      $("#f_title").value = e.title || ""; $("#f_url").value = e.url || ""; $("#f_topic").value = e.topic || ""; $("#f_note").value = e.note || "";
+      $("#f_cancel").onclick = closeModal;
+      $("#f_save").onclick = () => {
+        const title = $("#f_title").value.trim(); if (!title) return;
+        const data = { title, url: $("#f_url").value.trim(), topic: $("#f_topic").value.trim() || "General", note: $("#f_note").value.trim() };
+        if (ex) Object.assign(ex, data); else DB.res.unshift({ id: uid(), ...data });
+        persist(); renderRes(); closeModal(); toast(ex ? "Resource updated" : "Resource saved");
+      };
+    }
+    function formVault(ex) {
+      const e = ex || {};
+      openModal(`<h3>${ex ? "Edit detail" : "New detail"}</h3>
+    <div class="field"><label>Label</label><input id="f_key" placeholder="e.g. Email, Phone, Portfolio, PAN"></div>
+    <div class="field"><label>Value</label><input id="f_val" placeholder="The thing you copy often"></div>
+    <div class="btn-row"><button class="btn" id="f_save">Save</button><button class="btn ghost" id="f_cancel">Cancel</button></div>`);
+      $("#f_key").value = e.key || ""; $("#f_val").value = e.value || "";
+      $("#f_cancel").onclick = closeModal;
+      $("#f_save").onclick = () => {
+        const key = $("#f_key").value.trim(); if (!key) return;
+        const data = { key, value: $("#f_val").value.trim() };
+        if (ex) Object.assign(ex, data); else DB.vault.unshift({ id: uid(), ...data });
+        persist(); renderVault(); closeModal(); toast(ex ? "Updated" : "Saved");
+      };
+    }
+    /* ============================================================
+       QUICK FILL — JSON template + AI prompt
+    ============================================================ */
+    function profileTemplate() {
+      const tpl = {};
+      PROFILE_GROUPS.forEach(g => g.fields.forEach(f => { tpl[f.k] = DB.profile[f.k] || ""; }));
+      return tpl;
+    }
+    function aiPromptText() {
+      const keys = [];
+      PROFILE_GROUPS.forEach(g => g.fields.forEach(f => { keys.push(f.k + " (" + f.label + ")"); }));
+      return `I need to fill my Sankalp profile. Generate a JSON object with these exact keys, filled with my details:\n\n${keys.join(", ")}\n\nAsk me for my details first, then return ONLY the raw JSON object — no markdown, no code fences, no explanation. I'll paste it directly into the app.`;
+    }
+    function renderQuickFill() {
+      const box = $("#quickFillSection"); if (!box) return;
+      box.innerHTML = `<div class="qf-section">
+        <div class="qf-title">⚡ Quick fill your profile</div>
+        <div class="qf-desc">Paste a JSON object to fill all profile fields at once, or use AI to generate one for you.</div>
+        <div class="btn-row">
+          <button class="btn sm" id="qfTemplate">📋 Load template</button>
+          <button class="btn ghost sm" id="qfAiPrompt">🤖 Copy AI prompt</button>
+        </div>
+      </div>`;
+      $("#qfTemplate").onclick = openJsonEditor;
+      $("#qfAiPrompt").onclick = () => { copyText(aiPromptText()); toast("AI prompt copied — paste it into ChatGPT / Gemini"); };
+    }
+    function openJsonEditor() {
+      const tpl = profileTemplate();
+      openModal(`<h3>Profile JSON editor</h3>
+        <div class="muted" style="margin-bottom:10px">Paste or edit the JSON below, then hit <b>Apply</b> to fill your profile. You can also paste the output from an AI chatbot.</div>
+        <textarea class="json-editor" id="jsonEdit" spellcheck="false">${JSON.stringify(tpl, null, 2)}</textarea>
+        <div class="json-status" id="jsonStatus"></div>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn" id="jsonApply">✓ Apply to profile</button>
+          <button class="btn ghost" id="jsonCancel">Cancel</button>
+        </div>`);
+      const editor = $("#jsonEdit");
+      const status = $("#jsonStatus");
+      editor.oninput = () => {
+        try { JSON.parse(editor.value); editor.classList.remove("error"); status.className = "json-status ok"; status.textContent = "✓ Valid JSON"; }
+        catch (e) { editor.classList.add("error"); status.className = "json-status err"; status.textContent = "✗ " + e.message; }
+      };
+      $("#jsonCancel").onclick = closeModal;
+      $("#jsonApply").onclick = () => {
+        let data;
+        try { data = JSON.parse(editor.value); } catch (e) { toast("❌ Invalid JSON — fix the errors first"); return; }
+        if (typeof data !== "object" || Array.isArray(data)) { toast("❌ Must be a JSON object { ... }"); return; }
+        let count = 0;
+        for (const [k, v] of Object.entries(data)) {
+          if (k in DB.profile) { DB.profile[k] = String(v); count++; }
+        }
+        persist(); renderAll(); closeModal();
+        toast("✅ Applied " + count + " fields to your profile");
+      };
+    }
+
+    /* ============================================================
+       CLEAR ALL DATA
+    ============================================================ */
+    function clearAllData() {
+      if (!confirm("⚠️ This will ERASE ALL your data — tasks, applications, vault, profile, everything.\n\nThis cannot be undone. Export a backup first if you need your data.\n\nAre you sure?")) return;
+      if (!confirm("Really sure? Last chance.")) return;
+      DB = structuredClone(DEFAULT);
+      persist(); renderAll(); scheduleAll(); closeModal();
+      toast("All data cleared");
+    }
+
+    /* ============================================================
+       NAV + WIRING
+    ============================================================ */
+    document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+      if (navigator.vibrate) navigator.vibrate(50);
+      currentView = b.dataset.view;
+      document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + currentView));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (currentView === "profile") { loadGitHub(false); loadLeetCode(false); loadSheet(false); }
+    });
+    $("#fab").onclick = () => { if (navigator.vibrate) navigator.vibrate(50); addForCurrentView(); };
+
+    /* ---- Profile: sheet settings + backup ---- */
+    $("#saveSheetUrl").onclick = () => { DB.sheet = { ...DB.sheet, url: $("#sheetUrl").value.trim(), error: null }; persist(); toast("Sheet URL saved"); loadSheet(true); };
+    $("#refreshSheet").onclick = () => loadSheet(true);
+    $("#exportBtn").onclick = exportData;
+    $("#importBtn").onclick = () => $("#importFile").click();
+    $("#importFile").onchange = e => { if (e.target.files[0]) { importData(e.target.files[0]); e.target.value = ""; } };
+    $("#clearAllBtn").onclick = clearAllData;
+
+    /* ---- Auth UI ---- */
+    /* ---- Header Backup button ---- */
+    $("#backupBtn").onclick = openBackup;
+
+    /* ============================================================
+       BOOT
+    ============================================================ */
+    (async function boot() {
+      store = LocalStore;
+      const saved = await store.load();
+      if (saved) { DB = { ...structuredClone(DEFAULT), ...saved }; }
+      else { DB = structuredClone(DEFAULT); DB.todos = makeSeeds(); DB.meta = { ...DB.meta, seeded: true }; }  // first run: seed useful recurring tasks
+      runMigrations();   // fold legacy study topics into tasks, backfill new fields
+      persist();
+      renderAll();
+      scheduleAll();     // arm any reminders that already have permission
+
+      // Register the real service worker (sw.js in root) for offline + installability.
+      // The manifest is now a real file linked in <head>; no runtime injection needed.
+      //
+      // VERIFY INSTALLABILITY — Chrome DevTools → Application:
+      //   • Manifest: name "Sankalp", short_name, start_url ".", display "standalone",
+      //     theme/background "#0d0b07", and all icons (144/192/512 + maskable 512) load
+      //     with NO red errors/warnings ("Installability" shows "App can be installed").
+      //   • Service Workers: sw.js is "activated and is running".
+      //   • Must be served over HTTPS (Vercel) or http://localhost — file:// won't install.
+      //   • An install icon then appears in the address bar (desktop) / "Add to Home Screen" (mobile).
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("sw.js").catch(err => console.warn("SW registration failed:", err));
+        });
+      }
+
+      // PWA Install Prompt Handler
+      let installPrompt = null;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        installPrompt = e;
+        const banner = $("#installBanner");
+        if (banner) banner.style.display = "flex";
+      });
+
+      // Install button
+      const installBtn = document.getElementById("installBtn");
+      if (installBtn) {
+        installBtn.addEventListener("click", async () => {
+          if (!installPrompt) return;
+          installPrompt.prompt();
+          const { outcome } = await installPrompt.userChoice;
+          console.log(`PWA install: ${outcome}`);
+          installPrompt = null;
+          const banner = $("#installBanner");
+          if (banner) banner.style.display = "none";
+        });
+      }
+
+      // Dismiss button
+      const dismissBtn = document.getElementById("dismissInstall");
+      if (dismissBtn) {
+        dismissBtn.addEventListener("click", () => {
+          const banner = $("#installBanner");
+          if (banner) banner.style.display = "none";
+        });
+      }
+
+      // Hide banner when app is installed
+      window.addEventListener("appinstalled", () => {
+        const banner = $("#installBanner");
+        if (banner) banner.style.display = "none";
+      });
+    })();
+  </script>
+</body>
+
+</html>
